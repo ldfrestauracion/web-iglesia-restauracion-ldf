@@ -140,7 +140,7 @@ function cardHTML(v, i){
           <span>Ver en YouTube</span>
         </span>
       </a>
-      <h3 class="yt-title"><a href="${url}" target="_blank" rel="noopener">${esc(v.title)}</a></h3>
+      <h4 class="yt-title"><a href="${url}" target="_blank" rel="noopener">${esc(v.title)}</a></h4>
       <div class="yt-meta">
         ${date ? `<span class="yt-date">${date}</span>` : ``}
         <span class="yt-pill">YouTube</span>
@@ -158,7 +158,7 @@ function skeleton(n) {
           <span>Cargando…</span>
         </div>
         <div class="class-info">
-          <h3 class="mb-1">Cargando…</h3>
+          <h4 class="yt-loading-title mb-1">Cargando…</h4>
           <div class="mt-3">
             <a class="btn custom-btn btn-youtube btn-zoom disabled" href="#" tabindex="-1" aria-disabled="true">Ver en YouTube</a>
           </div>

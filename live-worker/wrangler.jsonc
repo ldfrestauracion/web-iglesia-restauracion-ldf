@@ -1,0 +1,21 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema/schema.json",
+  "name": "restauracionldf-en-vivo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "restauracionldf.com/api/en-vivo", "zone_name": "restauracionldf.com" }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "YOUTUBE_CHANNEL_ID": "UCaZpamtleaf-YXHg_hG5SVA" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "LIVE_STATUS", "class_name": "LiveStatus" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LiveStatus"] }
+  ]
+}

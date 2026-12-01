@@ -1,0 +1,4 @@
+.git/
+.github/
+live-worker/
+.wrangler/
