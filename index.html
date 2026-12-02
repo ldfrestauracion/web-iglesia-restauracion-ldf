@@ -99,7 +99,6 @@
   <!-- CSS -->
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/font-awesome.min.css">
-  <link rel="stylesheet" href="css/aos.css">
   <link rel="stylesheet" href="css/tooplate-gymso-style.css">
   <link rel="stylesheet" href="css/cards_youtube.css">
   <link rel="stylesheet" href="css/restauracion.css">
@@ -119,6 +118,7 @@
                 <a href="#recientes">Contenido</a>
                 <a href="#horarios">Horarios</a>
                 <a href="#contactanos">Contacto</a>
+                <a href="membresia/">Membresía</a>
             </nav>
             <div class="site-header-actions">
                 <button class="site-search-trigger" type="button" aria-haspopup="dialog" aria-controls="site-search" aria-keyshortcuts="Control+K Meta+K" hidden>
@@ -143,6 +143,11 @@
             <p id="site-search-empty" role="status" hidden>No encontramos coincidencias. Prueba con otra palabra.</p>
             <ul id="site-search-results" aria-label="Resultados de búsqueda"></ul>
         </div>
+    </dialog>
+
+    <dialog class="activity-viewer" id="activity-viewer" aria-label="Afiche ampliado">
+        <form method="dialog"><button type="submit" aria-label="Cerrar afiche" autofocus>×</button></form>
+        <img alt="" decoding="async">
     </dialog>
 
     <main id="contenido">
@@ -173,9 +178,9 @@
                          sizes="(max-width: 740px) 640px, (max-width: 1370px) 56vw, 750px"
                          width="1920" height="1080" alt="" fetchpriority="high">
                     <div class="welcome-banner-content">
-                        <p class="site-eyebrow"><span aria-hidden="true">✦</span> Iglesia de Cristo · Mixco, Guatemala</p>
-                        <h1 id="welcome-title">Restaurando vidas <em>continuamente.</em></h1>
-                        <p class="welcome-intro">Un lugar para adorar, crecer en la fe y conocer a nuestra congregación en Lo de Fuentes.</p>
+                        <p class="site-eyebrow" data-editable="welcomeEyebrow">Iglesia de Cristo Restauración LDF - Zona 11 de Mixco Guatemala</p>
+                        <h1 id="welcome-title"><span data-editable="welcomeTitle">Restaurando vidas</span> <em data-editable="welcomeAccent">continuamente.</em></h1>
+                        <p class="welcome-intro" data-editable="welcomeIntro">Un lugar para adorar, crecer en la fe y conocer a nuestra congregación en Lo de Fuentes.</p>
                         <div class="welcome-actions">
                             <a class="site-button site-button-light" href="#nuevo">Planifica tu visita <span aria-hidden="true">↗</span></a>
                             <a class="welcome-story" href="#conocenos">Nuestra historia <span aria-hidden="true">→</span></a>
@@ -183,7 +188,7 @@
                     </div>
                 </section>
 
-                <section class="activities-panel" id="actividades" data-search="agenda eventos actividades" aria-labelledby="activities-title">
+                <section class="activities-panel" id="actividades" data-content-url="/api/contenido" data-search="agenda eventos actividades" aria-labelledby="activities-title">
                     <div class="activities-heading">
                         <div>
                             <p class="site-eyebrow">Próximamente</p>
@@ -194,30 +199,31 @@
                     <div class="activity-controls" hidden>
                         <span class="activity-count" aria-live="off"></span>
                         <div class="activity-buttons">
-                            <button type="button" data-activity-rotation aria-label="Pausar rotación"><i class="fa fa-pause" aria-hidden="true"></i></button>
-                            <button type="button" data-activity-step="-1" aria-label="Afiche anterior"><i class="fa fa-angle-left" aria-hidden="true"></i></button>
-                            <button type="button" data-activity-step="1" aria-label="Afiche siguiente"><i class="fa fa-angle-right" aria-hidden="true"></i></button>
+                            <button type="button" data-activity-step="-1" aria-label="Actividad anterior"><i class="fa fa-angle-left" aria-hidden="true"></i></button>
+                            <button type="button" data-activity-step="1" aria-label="Actividad siguiente"><i class="fa fa-angle-right" aria-hidden="true"></i></button>
                         </div>
                     </div>
                     <p class="activities-empty" id="activities-empty" hidden>Por el momento no hay actividades anunciadas. <a href="#horarios">Ver horarios semanales</a>.</p>
                     <div class="activity-list" hidden>
                         <!-- Cada tarjeta requiere un ID único y data-expires-at. Deja data-publish-at
-                             vacío para publicarla de inmediato. Usa fechas ISO con -06:00 para Guatemala. -->
-                        <article class="activity-card" id="ultima-santa-cena-2026" data-search="agenda comunión diciembre" data-publish-at="" data-expires-at="2026-12-07T00:00:00-06:00" hidden>
-                            <a class="activity-poster" data-poster="images/ultima-santa-cena-2026.webp" target="_blank" rel="noopener" aria-label="Abrir afiche de la última Santa Cena de 2026 en otra pestaña">
+                             vacío para publicarla de inmediato. Usa fechas ISO con -06:00 para Guatemala.
+                             Para un video, reemplaza el botón del afiche por
+                             <video class="activity-video" data-video="videos/actividad.mp4" controls muted playsinline preload="none" aria-label="Nombre de la actividad"></video>. -->
+                        <article class="activity-card" id="ultima-santa-cena-2026" data-search="agenda comunión diciembre" data-publish-at="" data-expires-at="2026-12-07T00:00:00-06:00" data-countdown-at="2026-12-06T08:00:00-06:00" hidden>
+                            <button class="activity-poster" type="button" data-poster="images/ultima-santa-cena-2026.webp" aria-haspopup="dialog" aria-controls="activity-viewer" aria-label="Ampliar afiche de la última Santa Cena de 2026">
                                 <img width="1366" height="768" alt="Afiche de la última Santa Cena de 2026 con tres cruces al amanecer tras un velo rasgado" decoding="async">
-                                <span aria-hidden="true">↗</span>
-                            </a>
+                                <span aria-hidden="true"><i class="fa fa-search-plus"></i></span>
+                            </button>
                             <div class="activity-card-info">
                                 <h3>Última Santa Cena de 2026</h3>
                                 <p><time datetime="2026-12-06">Domingo 6 de diciembre</time><br>Servicios a las 8:00 a. m. y 10:30 a. m.</p>
                             </div>
                         </article>
                         <article class="activity-card" id="proclama-profetica" data-search="agenda profecía" data-publish-at="" data-expires-at="2027-01-01T00:00:00-06:00" hidden>
-                            <a class="activity-poster" data-poster="images/proclama-profetica-2027.jpg" target="_blank" rel="noopener" aria-label="Abrir afiche de Proclama Profética 2027 en otra pestaña">
+                            <button class="activity-poster" type="button" data-poster="images/proclama-profetica-2027.jpg" aria-haspopup="dialog" aria-controls="activity-viewer" aria-label="Ampliar afiche de Proclama Profética 2027">
                                 <img width="1366" height="768" alt="Afiche de Proclama Profética 2027" decoding="async">
-                                <span aria-hidden="true">↗</span>
-                            </a>
+                                <span aria-hidden="true"><i class="fa fa-search-plus"></i></span>
+                            </button>
                             <div class="activity-card-info">
                                 <h3>Proclama Profética 2027</h3>
                                 <p>31 de diciembre <span aria-hidden="true">·</span> Explanada 5</p>
@@ -226,7 +232,7 @@
                     </div>
                 </section>
             </div>
-            <blockquote class="home-verse">
+            <blockquote class="home-verse" data-reveal>
                 <span aria-hidden="true">✦</span>
                 <p>«De modo que si alguno está en Cristo, nueva criatura es; las cosas viejas pasaron; he aquí todas son hechas nuevas.»</p>
                 <cite>2 Corintios 5:17</cite>
@@ -241,29 +247,28 @@
 
                 <div class="row align-items-center">
                     <!-- Texto -->
-                    <div class="d-flex flex-column justify-content-center ml-lg-auto mr-lg-5 col-lg-6 col-md-10 col-12">
+                    <div class="d-flex flex-column justify-content-center ml-lg-auto mr-lg-5 col-lg-6 col-md-10 col-12" data-reveal>
                         <p class="site-eyebrow">Tu primera visita</p>
-                        <h2 class="mb-3" data-aos="fade-up">¿Primera vez con nosotros?</h2>
+                        <h2 class="mb-3">¿Primera vez con nosotros?</h2>
 
-                        <p data-aos="fade-up" data-aos-delay="200">
+                        <p>
                         Somos <strong>Iglesia de Cristo Restauración LDF, Ministerios Ebenezer</strong>. Amamos a Dios y a las personas.
                         ¡Eres bienvenido a casa!
                         </p>
 
-                        <blockquote class="visit-verse mb-4" data-aos="fade-up" data-aos-delay="250">
+                        <blockquote class="visit-verse mb-4">
                         “Él sana a los quebrantados de corazón, y venda sus heridas.”<br>
                         <small>— Salmo 147:3 (RVR1960)</small>
                         </blockquote>
 
                        <a href="https://wa.me/50237771209?text=Hola,%20quisiera%20saber%20m%C3%A1s%20sobre%20los%20horarios%20de%20servicios%20y%20poder%20visitarles."
-                            class="btn custom-btn btn-whatsapp mt-3"
-                            data-aos="fade-up" data-aos-delay="300">
+                            class="btn custom-btn btn-whatsapp mt-3">
                             Escríbenos por WhatsApp
                         </a>
                     </div>
 
                 <!-- Foto (de bienvenida) -->
-                    <div class="mr-lg-auto mt-4 col-lg-5 col-md-8 col-12" data-aos="fade-left" data-aos-delay="300">
+                    <div class="mr-lg-auto mt-4 col-lg-5 col-md-8 col-12" data-reveal>
                     <img
                         src="images/eres_nuevo/IMG_8630_optimized.jpg"
                         alt="Fotografía de la congregación de Iglesia de Cristo Restauración LDF"
@@ -288,31 +293,31 @@
         <div class="row">
 
         <!-- Texto -->
-        <div class="mt-lg-5 mb-lg-0 mb-4 col-lg-6 col-md-10 mx-auto col-12">
-            <h2 class="mb-3 text-primary" data-aos="fade-up" data-aos-delay="300" style="color: var(--primary-color);">
+        <div class="mt-lg-5 mb-lg-0 mb-4 col-lg-6 col-md-10 mx-auto col-12" data-reveal>
+            <h2 class="mb-3 text-primary" style="color: var(--primary-color);">
             Historia Ministerial
             </h2>
 
-            <h3 class="history-subheading mb-2" data-aos="fade-up" data-aos-delay="450">
+            <h3 class="history-subheading mb-2">
             Llamado pastoral
             </h3>
-            <p class="text-dark" data-aos="fade-up" data-aos-delay="500">
+            <p class="text-dark">
             En el año <strong>2000</strong>, Dios hizo el llamado pastoral al <strong>Pastor Elías Vásquez</strong> a pastorear la
             <strong>Iglesia de Cristo Restauración LDF</strong> en la <strong>zona 11 de Mixco de Guatemala</strong>.
             En la cual se continua haciendo la obra de Dios, junto a su amada esposa y familia pastoral, sirviendo para la
             <strong>restauración</strong> de muchas vidas.
             </p>
 
-            <h3 class="history-subheading mb-2" data-aos="fade-up" data-aos-delay="350">
+            <h3 class="history-subheading mb-2">
             Nuestra cobertura
             </h3>
-            <p class="text-dark" data-aos="fade-up" data-aos-delay="400">
+            <p class="text-dark">
                 Desde 2013, formamos parte de Ministerios Ebenezer bajo la cobertura apostólica del <strong>Apóstol Dr. Sergio Enríquez Oliva</strong>, Apóstol General de <strong>Ministerios Ebenezer</strong>.
             </p>
         </div>
 
         <!-- Foto Pastor -->
-        <div class="mr-lg-auto mt-5 mt-lg-0 mt-md-0 col-lg-3 col-md-6 col-12" data-aos="fade-up" data-aos-delay="800">
+        <div class="mr-lg-auto mt-5 mt-lg-0 mt-md-0 col-lg-3 col-md-6 col-12" data-reveal>
             <div class="team-thumb">
             <img src="images/historia/pr_elias_optimized.jpg" class="img-fluid historia-photo" alt="Pastor Elías Vásquez" loading="lazy" decoding="async" width="1000" height="984">
             <div class="team-info d-flex flex-column">
@@ -323,7 +328,7 @@
         </div>
 
         <!-- Foto Cobertura -->
-        <div class="ml-lg-auto col-lg-3 col-md-6 col-12" data-aos="fade-up" data-aos-delay="700">
+        <div class="ml-lg-auto col-lg-3 col-md-6 col-12" data-reveal>
             <div class="team-thumb">
             <img src="images/historia/unnamed.jpg" class="img-fluid" alt="Apóstol Dr. Sergio Enríquez Oliva" loading="lazy" decoding="async" width="900" height="900">
             <div class="team-info d-flex flex-column">
@@ -340,15 +345,15 @@
     <!-- CONTENIDO -->
     <section class="recientes section" id="recientes" aria-label="Contenido">
         <div class="container">
-            <header class="editorial-heading">
+            <header class="editorial-heading" data-reveal>
                 <p class="site-eyebrow">Palabra y adoración</p>
                 <h2>Contenido de la iglesia</h2>
             </header>
-            <section class="media-group" id="predicas" data-search="contenido prédicas palabra videos sermones enseñanza youtube">
+            <section class="media-group" id="predicas" data-search="contenido prédicas palabra videos sermones enseñanza youtube" data-reveal>
                 <h3>Prédicas más recientes</h3>
                 <div id="yt-recientes" class="row"></div>
             </section>
-            <section class="media-group" id="alabanzas" data-search="contenido alabanzas canciones música adoración youtube">
+            <section class="media-group" id="alabanzas" data-search="contenido alabanzas canciones música adoración youtube" data-reveal>
                 <h3>Alabanzas de Restauración LDF</h3>
                 <div id="yt-canciones" class="row"></div>
             </section>
@@ -358,27 +363,27 @@
     <!-- HORARIOS -->
     <section class="horarios section" id="horarios" aria-labelledby="service-hours-title" data-search="horario horarios servicios cultos reuniones lunes martes miércoles jueves viernes sábado domingo">
         <div class="container">
-            <header class="editorial-heading">
+            <header class="editorial-heading" data-reveal>
                 <p class="site-eyebrow">Reuniones de la iglesia</p>
-                <h2 id="service-hours-title">Nuestros horarios semanales</h2>
+                <h2 id="service-hours-title" data-editable="hoursHeading">Nuestros horarios semanales</h2>
             </header>
             <div class="service-grid">
-                <article class="sunday-service" aria-labelledby="sunday-hours">
+                <article class="sunday-service" aria-labelledby="sunday-hours" data-reveal>
                     <p class="site-eyebrow">Servicios devocionales</p>
                     <h3 id="sunday-hours">Domingo</h3>
                     <dl>
                         <div>
                             <dt>Primer servicio</dt>
-                            <dd><time datetime="08:00">8:00 a. m.</time> a <time datetime="10:30">10:30 a. m.</time></dd>
+                            <dd><time datetime="08:00" data-editable-time="sundayFirstStart">8:00 a. m.</time> a <time datetime="10:30" data-editable-time="sundayFirstEnd">10:30 a. m.</time></dd>
                         </div>
                         <div>
                             <dt>Segundo servicio</dt>
-                            <dd><time datetime="10:30">10:30 a. m.</time> a <time datetime="12:45">12:45 p. m.</time></dd>
+                            <dd><time datetime="10:30" data-editable-time="sundaySecondStart">10:30 a. m.</time> a <time datetime="12:45" data-editable-time="sundaySecondEnd">12:45 p. m.</time></dd>
                         </div>
                     </dl>
                     <a class="site-button site-button-primary" href="#ubicacion">Cómo llegar <span aria-hidden="true">↗</span></a>
                 </article>
-                <div class="weekly-services">
+                <div class="weekly-services" data-reveal>
                     <h3>De lunes a sábado</h3>
                     <ul class="service-week">
                         <li>
@@ -423,7 +428,7 @@
 
                     <div class="ml-auto col-lg-5 col-md-6 col-12">
                         <p class="site-eyebrow">Peticiones de oración</p>
-                        <h2 class="mb-4 pb-2" data-aos="fade-up" data-aos-delay="200">¿Deseas que oremos por ti?</h2>
+                        <h2 class="mb-4 pb-2" data-reveal data-editable="prayerHeading">¿Deseas que oremos por ti?</h2>
 
                         <form id="contact-form"
                                 action="https://script.google.com/macros/s/AKfycbyFPk4xmX7C6EJTs535RKyDLwwUtHHJxrDdrQz0cuwOJWIB7MnkfjLEjLSrP1Lli2iN/exec"
@@ -444,7 +449,7 @@
                             <!-- Honeypot anti-bots -->
                             <input type="text" name="website" class="hp" autocomplete="off" tabindex="-1" aria-hidden="true">
 
-                            <p class="prayer-privacy" id="prayer-privacy">Enviaremos tu nombre y mensaje al correo de la iglesia para atender tu petición. <a href="privacidad/#peticiones">Política de privacidad</a>.</p>
+                            <p class="prayer-privacy" id="prayer-privacy">Enviaremos tu nombre y mensaje al correo de la iglesia para atender tu petición.</p>
                             <button type="submit" class="form-control" id="submit-button">Enviar Petición</button>
                             <div id="form-alert" class="mt-2" style="display:none;"></div>
                         </form>
@@ -458,9 +463,9 @@
 
                     <div class="mx-auto mt-4 mt-lg-0 mt-md-0 col-lg-5 col-md-6 col-12" id="ubicacion" data-search="mapa ubicación dirección cómo llegar mixco lo de fuentes">
                         <p class="site-eyebrow">Visítanos en Mixco</p>
-                        <h2 class="mb-4" data-aos="fade-up" data-aos-delay="600">¿Dónde puedes encontrarnos?</h2>
+                        <h2 class="mb-4" data-reveal>¿Dónde puedes encontrarnos?</h2>
 
-                        <p data-aos="fade-up" data-aos-delay="800"><i class="fa fa-map-marker mr-1"></i> Zona 11 de Mixco - Lo de Fuentes, Cdad. de Guatemala. </p>
+                        <p><i class="fa fa-map-marker mr-1"></i> Zona 11 de Mixco - Lo de Fuentes, Cdad. de Guatemala. </p>
 <!-- How to change your own map point
 	1. Go to Google Maps
 	2. Click on your location point
@@ -468,7 +473,7 @@
 	4. Copy only URL and paste it within the src="" field below
 -->
                        <!-- MAPA -->
-                        <div class="google-map embed-responsive embed-responsive-16by9" data-aos="fade-up" data-aos-delay="900">
+                        <div class="google-map embed-responsive embed-responsive-16by9" data-reveal>
                         <iframe
                             class="embed-responsive-item"
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3859.7037185237114!2d-90.5419659!3d14.672748200000001!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x85899f7f79634d93%3A0xf7834a4d1b041747!2sIglesia%20de%20Cristo%20Restauraci%C3%B3n%20LDF%20Ministerios%20Ebenezer!5e0!3m2!1ses!2sgt!4v1755210397912!5m2!1ses!2sgt"
@@ -493,14 +498,14 @@
           <div class="container">
                <div class="row">
 
-                    <div class="ml-auto col-lg-4 col-md-5">
-                        <p class="copyright-text">Copyright &copy; 2026 Restauracion LDF.
-                        <br><a href="privacidad/">Política de privacidad</a>
-                        
-                        <br>Design: <a href="https://www.linkedin.com/in/daniel-alexander-v%C3%A1squez-estrada-08750a232/">medios_restauracion_ldf</a></p>
+                    <div class="footer-credits ml-auto col-lg-4 col-md-5">
+                        <p class="copyright-text">Copyright &copy; 2026 Restauración LDF.</p>
+                        <p>Designe: <a href="https://www.linkedin.com/in/daniel-alexander-v%C3%A1squez-estrada-08750a232/">MediosRestauracionLDF</a></p>
+                        <a href="privacidad/">Política de privacidad</a>
                     </div>
 
                     <div class="footer-contact mx-auto col-lg-5 col-md-7 col-12">
+                        <p><a href="membresia/">Actualizar mi membresía</a></p>
                         <p class="mr-4">
                             <i class="fa fa-envelope-o mr-1"></i>
                             <a href="mailto:ldfrestauracion@gmail.com">ldfrestauracion@gmail.com</a>
@@ -563,7 +568,6 @@
 
      <script src="js/jquery.min.js"></script>
      <script src="js/bootstrap.min.js"></script>
-     <script src="js/aos.js"></script>
      <script src="js/custom.js"></script>
      <script src="js/portada.js" defer></script>
 

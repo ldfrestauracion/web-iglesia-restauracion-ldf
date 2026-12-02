@@ -14,14 +14,14 @@
     return dates && dates.startsAt <= now && now < dates.endsAt;
   }
 
-  function watchPublicationDates(windows, render) {
-    const boundaries = windows.filter(Boolean).flatMap(({ startsAt, endsAt }) => [startsAt, endsAt]).sort((a, b) => a - b);
+  function watchPublicationDates(getWindows, render) {
     let timeout;
 
     function sync() {
       window.clearTimeout(timeout);
       const now = Date.now();
       render(now);
+      const boundaries = getWindows().filter(Boolean).flatMap(({ startsAt, endsAt }) => [startsAt, endsAt]).sort((a, b) => a - b);
       const next = boundaries.find(time => time > now);
       if (next) timeout = window.setTimeout(sync, Math.min(next - now, 2147483647));
     }
@@ -29,6 +29,7 @@
     sync();
     window.addEventListener('pageshow', sync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+    return sync;
   }
 
   function parseUrl(value, base) {
@@ -154,64 +155,113 @@
     return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) || [];
   }
 
+  function activityCountdown(startAt, now) {
+    const remaining = Math.ceil((startAt - now) / 1000);
+    if (remaining <= 0) return 'Ya comenzó';
+    const days = Math.floor(remaining / 86400);
+    const clock = [Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
+    return 'Comienza en ' + (days ? days + ' d ' : '') + clock.map(part => String(part).padStart(2, '0')).join(':');
+  }
+
   function setupActivityCarousel() {
     const panel = document.getElementById('actividades');
     const list = panel.querySelector('.activity-list');
     const empty = document.getElementById('activities-empty');
-    const publications = [...list.querySelectorAll('.activity-card')].flatMap(element => {
-      const dates = publicationWindow(element);
-      const link = element.querySelector('.activity-poster');
-      const poster = parseUrl(link?.dataset.poster, document.baseURI);
-      const localPoster = poster && poster.origin === location.origin && (poster.protocol === 'http:' || poster.protocol === 'file:');
-      return dates && (poster?.protocol === 'https:' || localPoster) ? [{ element, dates, link, poster }] : [];
-    });
+    const viewer = document.getElementById('activity-viewer');
+    const viewerImage = viewer.querySelector('img');
+    function readPublications() {
+      return [...list.querySelectorAll('.activity-card')].flatMap(element => {
+        const dates = publicationWindow(element);
+        const video = element.querySelector('video[data-video]');
+        const trigger = video || element.querySelector('.activity-poster');
+        const image = video ? null : trigger?.querySelector('img');
+        const media = parseUrl(video?.dataset.video ?? trigger?.dataset.poster, document.baseURI);
+        const localMedia = media && (media.origin === location.origin || isLocalPreview() && media.origin === 'http://127.0.0.1:8788')
+          && (media.protocol === 'http:' || media.protocol === 'file:');
+        if (!dates || !(video || image) || !(media?.protocol === 'https:' || localMedia)) return [];
+        const countdownAt = parsePublicationTime(element.dataset.countdownAt);
+        const countdown = Number.isFinite(countdownAt) && countdownAt < dates.endsAt ? document.createElement('p') : null;
+        if (countdown) {
+          countdown.className = 'activity-countdown';
+          countdown.setAttribute('role', 'timer');
+          element.querySelector('.activity-card-info').append(countdown);
+        }
+        return [{ element, dates, trigger, image, video, media, countdownAt, countdown }];
+      });
+    }
+    let publications = readPublications();
 
     const controls = panel.querySelector('.activity-controls');
     const counter = controls.querySelector('.activity-count');
-    const rotationButton = controls.querySelector('[data-activity-rotation]');
-    const rotationIcon = rotationButton.querySelector('.fa');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let rotating = !reducedMotion.matches;
+    const canHover = window.matchMedia('(hover: hover)');
     let slides = null;
     let current = 0;
+    let selected;
+    let pendingVideo;
     let timer;
+    let countdownTimer;
+    let viewedPublication;
+    let preferredCard;
 
-    function show(index) {
-      if (!slides.length) return;
-      current = (index + slides.length) % slides.length;
-      const selected = slides[current];
-      if (!selected.link.hasAttribute('href')) {
-        selected.link.href = selected.poster.href;
-        selected.link.querySelector('img').src = selected.poster.href;
+    function renderCountdown() {
+      window.clearTimeout(countdownTimer);
+      if (!selected?.countdown) return;
+      const now = Date.now();
+      selected.countdown.textContent = activityCountdown(selected.countdownAt, now);
+      if (now < selected.countdownAt && !document.hidden) countdownTimer = window.setTimeout(renderCountdown, 1000);
+    }
+
+    function show(index, announce = false) {
+      const previous = selected;
+      current = slides.length ? (index + slides.length) % slides.length : 0;
+      selected = slides[current];
+      const video = selected?.video;
+      if (selected !== previous) {
+        previous?.video?.pause();
+        pendingVideo = video;
+        if (video) {
+          video.muted = true;
+          if (video.hasAttribute('src')) video.currentTime = 0;
+          else video.src = selected.media.href;
+        }
       }
+
+      if (selected?.image && !selected.image.hasAttribute('src')) selected.image.src = selected.media.href;
       slides.forEach((slide, position) => { slide.element.hidden = position !== current; });
-      counter.textContent = 'Afiche ' + (current + 1) + ' de ' + slides.length;
-    }
-
-    function syncRotation() {
-      window.clearInterval(timer);
-      const label = rotating ? 'Pausar rotación' : 'Reproducir automáticamente';
-      rotationButton.setAttribute('aria-label', label);
-      rotationButton.title = label;
-      rotationIcon.classList.toggle('fa-pause', rotating);
-      rotationIcon.classList.toggle('fa-play', !rotating);
-      counter.setAttribute('aria-live', rotating ? 'off' : 'polite');
-      if (slides?.length > 1 && rotating && !document.hidden && !panel.matches(':hover')) {
-        timer = window.setInterval(() => show(current + 1), 7000);
-      }
-    }
-
-    function setRotation(enabled) {
-      rotating = enabled;
+      counter.setAttribute('aria-live', announce ? 'polite' : 'off');
+      counter.textContent = selected ? (video ? 'Video ' : 'Afiche ') + (current + 1) + ' de ' + slides.length : '';
+      renderCountdown();
       syncRotation();
     }
 
-    function step(direction) {
+    function syncRotation() {
+      window.clearTimeout(timer);
+      const video = selected?.video;
+      if (viewer.open || document.hidden) {
+        if (video && !video.paused) {
+          pendingVideo = video;
+          video.pause();
+        }
+        return;
+      }
+
+      if (pendingVideo) {
+        if (!reducedMotion.matches) pendingVideo.play().catch(() => {});
+        pendingVideo = null;
+      }
+
+      if (!slides || slides.length < 2 || reducedMotion.matches || panel.querySelector(':focus-visible')) return;
+      if (canHover.matches && panel.matches(':hover')) return;
+      if (video && !video.ended && !video.error) return;
+      timer = window.setTimeout(() => step(1, false), 7000);
+    }
+
+    function step(direction, announce = true) {
       if (slides.length < 2) return;
       const focusWasOnPoster = list.contains(document.activeElement);
-      setRotation(false);
-      show(current + direction);
-      if (focusWasOnPoster) slides[current].link.focus({ preventScroll: true });
+      show(current + direction, announce);
+      if (focusWasOnPoster) selected.trigger.focus({ preventScroll: true });
     }
 
     function reveal(id) {
@@ -219,7 +269,6 @@
       if (index === -1) return;
       const element = slides[index].element;
       const wasHidden = element.hidden;
-      setRotation(false);
       show(index);
       if (wasHidden) return element;
     }
@@ -228,9 +277,11 @@
       const active = publications.filter(publication => isPublished(publication.dates, now));
       if (slides && slides.length === active.length && slides.every((slide, index) => slide === active[index])) return false;
 
-      const selected = slides?.[current];
       const activeElement = document.activeElement;
-      const requested = active.findIndex(slide => '#' + slide.element.id === location.hash);
+      const expiredViewer = viewer.open && !active.includes(viewedPublication);
+      const targetId = location.hash.slice(1) || preferredCard;
+      const requested = active.findIndex(slide => slide.element.id === targetId);
+      preferredCard = undefined;
       for (const publication of publications) {
         const published = active.includes(publication);
         publication.element.toggleAttribute('data-published', published);
@@ -247,11 +298,10 @@
 
       const retainedIndex = slides.indexOf(selected);
       show(Math.max(0, retainedIndex === -1 ? requested : retainedIndex));
-      if (retainedIndex === -1 && requested >= 0) rotating = false;
-      if ((list.contains(activeElement) && retainedIndex === -1) || (controls.hidden && controls.contains(activeElement))) {
-        (slides[current]?.link || empty.querySelector('a')).focus({ preventScroll: true });
+      if (expiredViewer) viewer.close();
+      if (expiredViewer || (list.contains(activeElement) && retainedIndex === -1) || (controls.hidden && controls.contains(activeElement))) {
+        (slides[current]?.trigger || empty.querySelector('a')).focus({ preventScroll: true });
       }
-      syncRotation();
       return true;
     }
 
@@ -259,23 +309,47 @@
     panel.addEventListener('mouseenter', syncRotation);
     panel.addEventListener('mouseleave', syncRotation);
     document.addEventListener('visibilitychange', syncRotation);
-    reducedMotion.addEventListener('change', event => { if (event.matches) setRotation(false); });
-    panel.addEventListener('focusin', event => {
-      if (event.target.matches(':focus-visible')) setRotation(false);
-    });
-    rotationButton.addEventListener('click', () => setRotation(!rotating));
+    document.addEventListener('visibilitychange', renderCountdown);
+    reducedMotion.addEventListener('change', syncRotation);
+    panel.addEventListener('focusin', syncRotation);
+    panel.addEventListener('focusout', () => window.requestAnimationFrame(syncRotation));
     for (const button of controls.querySelectorAll('[data-activity-step]')) {
       button.addEventListener('click', () => step(Number(button.dataset.activityStep)));
     }
     panel.addEventListener('keydown', event => {
-      if (slides.length < 2) return;
+      if (slides.length < 2 || event.target instanceof HTMLVideoElement) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
       step(event.key === 'ArrowRight' ? 1 : -1);
     });
     enableActivitySwipe(list, step);
-    return { windows: publications.map(publication => publication.dates), refresh, reveal };
+    list.addEventListener('ended', event => {
+      if (event.target === selected?.video && !reducedMotion.matches && !document.hidden && !viewer.open) step(1, false);
+    }, true);
+    list.addEventListener('error', event => { if (event.target === selected?.video) syncRotation(); }, true);
+    list.addEventListener('click', event => {
+      if (event.defaultPrevented || viewer.open || !selected?.image || !selected.trigger.contains(event.target)) return;
+      viewedPublication = selected;
+      viewerImage.alt = selected.image.alt;
+      viewerImage.src = selected.media.href;
+      selected.trigger.focus({ preventScroll: true });
+      viewer.showModal();
+      syncRotation();
+    });
+    viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+    viewer.addEventListener('close', syncRotation);
+    return {
+      windows: () => publications.map(publication => publication.dates),
+      refresh,
+      reveal,
+      replace(cards) {
+        const currentCard = selected?.element.id;
+        list.replaceChildren(...cards);
+        publications = readPublications();
+        preferredCard = currentCard;
+      },
+    };
   }
 
   function enableActivitySwipe(list, step) {
@@ -284,7 +358,7 @@
 
     list.addEventListener('pointerdown', event => {
       suppressClick = false;
-      start = event.pointerType === 'touch' && event.isPrimary ? event : undefined;
+      start = event.pointerType === 'touch' && event.isPrimary && !event.target.closest('video') ? event : undefined;
     });
     list.addEventListener('pointercancel', () => { start = undefined; });
     list.addEventListener('pointerup', event => {
@@ -301,6 +375,95 @@
       suppressClick = false;
       event.preventDefault();
     }, true);
+  }
+
+  function isLocalPreview() {
+    return location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+  }
+
+  function buildActivityCard(activity, endpoint) {
+    if (!activity || !/^[a-z0-9-]{1,64}$/.test(activity.id) || typeof activity.title !== 'string' || !activity.title.trim()) return null;
+    if (!Number.isFinite(parsePublicationTime(activity.expiresAt))) return null;
+    const media = activity.media;
+    if (!media || !['image', 'video'].includes(media.type) || typeof media.url !== 'string') return null;
+    const apiMedia = /^\/api\/contenido\/medios\/[0-9a-f-]+$/.test(media.url);
+    const existingPoster = /^\/images\/[\w./-]+\.(?:png|jpe?g|webp)$/i.test(media.url) && !media.url.includes('..');
+    if (!apiMedia && !existingPoster) return null;
+
+    const card = document.createElement('article');
+    card.className = 'activity-card';
+    card.id = activity.id;
+    card.hidden = true;
+    card.dataset.publishAt = activity.publishAt || '';
+    card.dataset.expiresAt = activity.expiresAt;
+    card.dataset.countdownAt = activity.countdownAt || '';
+
+    const assetUrl = new URL(media.url, apiMedia ? endpoint : location.href).href;
+    const control = document.createElement(media.type === 'video' ? 'video' : 'button');
+    if (media.type === 'video') {
+      control.className = 'activity-video';
+      control.dataset.video = assetUrl;
+      control.controls = true;
+      control.muted = true;
+      control.playsInline = true;
+      control.preload = 'none';
+      control.setAttribute('aria-label', activity.title);
+    } else {
+      control.type = 'button';
+      control.className = 'activity-poster';
+      control.dataset.poster = assetUrl;
+      control.setAttribute('aria-haspopup', 'dialog');
+      control.setAttribute('aria-controls', 'activity-viewer');
+      control.setAttribute('aria-label', 'Ampliar afiche de ' + activity.title);
+      const image = document.createElement('img');
+      image.alt = media.alt || activity.title;
+      image.decoding = 'async';
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      const magnifier = document.createElement('i');
+      magnifier.className = 'fa fa-search-plus';
+      icon.append(magnifier);
+      control.append(image, icon);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'activity-card-info';
+    const title = document.createElement('h3');
+    title.textContent = activity.title;
+    const detail = document.createElement('p');
+    detail.textContent = activity.description || '';
+    info.append(title, detail);
+    card.append(control, info);
+    return card;
+  }
+
+  async function loadPublishedContent(activities, refresh) {
+    const route = document.getElementById('actividades').dataset.contentUrl;
+    if (!route || !/^https?:$/.test(location.protocol)) return;
+    const endpoint = new URL(route, isLocalPreview() ? 'http://127.0.0.1:8788/' : location.href);
+    try {
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
+      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+      const content = await response.json();
+      if (content.version !== 1 || !Array.isArray(content.activities)) return;
+      const cards = content.activities.map(activity => buildActivityCard(activity, endpoint));
+      if (cards.some(card => !card)) return;
+      for (const field of document.querySelectorAll('[data-editable]')) {
+        const value = content.texts?.[field.dataset.editable];
+        if (typeof value === 'string' && value.trim()) field.textContent = value;
+      }
+      for (const field of document.querySelectorAll('[data-editable-time]')) {
+        const value = content.texts?.[field.dataset.editableTime];
+        if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) continue;
+        const [hour, minute] = value.split(':');
+        field.dateTime = value;
+        field.textContent = (Number(hour) % 12 || 12) + ':' + minute + (Number(hour) < 12 ? ' a. m.' : ' p. m.');
+      }
+      activities.replace(cards);
+      refresh();
+    } catch {
+      // Keep the HTML version available when the content service is offline.
+    }
   }
 
   function setupSiteSearch(revealActivity) {
@@ -340,7 +503,7 @@
     }
 
     function openSearch() {
-      if (dialog.open) return;
+      if (document.querySelector('dialog[open]')) return;
       input.value = '';
       renderResults();
       dialog.showModal();
@@ -387,10 +550,11 @@
   const activities = setupActivityCarousel();
   const live = setupLiveFeature();
   const refreshSearch = setupSiteSearch(activities.reveal);
-  watchPublicationDates([...activities.windows, live.dates], now => {
+  const refreshPublications = watchPublicationDates(() => [...activities.windows(), live.dates], now => {
     const agendaChanged = activities.refresh(now);
     const liveChanged = live.refresh(now);
     if (agendaChanged || liveChanged) refreshSearch?.();
   });
   live.watchYoutube(() => { if (live.refresh(Date.now())) refreshSearch?.(); });
+  void loadPublishedContent(activities, refreshPublications);
 })();

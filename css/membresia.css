@@ -1,0 +1,20 @@
+.member-page { max-width: 44rem; margin-inline: auto; }
+.member-page #member-signin { margin-block: 1rem; }
+.member-page #member-status { margin-block: 1rem; padding: .7rem .9rem; background: #eaf3fc; color: #193653; border-radius: 8px; }
+.member-page #member-status.is-error { color: #7f2619; background: #fff1ed; }
+.member-page form { margin-block: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.member-page form[hidden], .member-page button[hidden] { display: none; }
+#member-fields { display: grid; gap: .9rem; margin-block: 1rem; }
+#member-fields label, #member-new-children label { margin: 0; color: var(--ink); font-weight: 650; }
+#member-fields input, #member-new-children input {
+  width: 100%; display: block; min-height: 44px; padding: .45rem .65rem; margin-top: .3rem;
+  border: 1px solid #b9cce0; border-radius: 8px; background: #fff; color: var(--ink);
+}
+.member-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.member-actions button:not(.site-button-primary) { background: var(--mist); color: var(--navy); cursor: pointer; }
+.member-actions button:disabled { opacity: .65; cursor: wait; }
+.member-page .member-contact { margin-top: 1.4rem; font-size: .9rem; }
+#member-family ul:empty { display: none; }
+#member-family button { background: var(--mist); color: var(--navy); cursor: pointer; margin-bottom: .75rem; }
+#member-new-children fieldset { display: grid; gap: .5rem; padding: .7rem; margin: .6rem 0; border: 1px solid var(--line); border-radius: 8px; }
+#member-new-children legend { font-size: 1rem; padding-inline: .35rem; width: auto; margin: 0; }

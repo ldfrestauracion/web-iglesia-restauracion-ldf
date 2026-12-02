@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es-GT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Actualizar mi membresía | Restauración LDF</title>
+  <link rel="icon" href="../images/favicon-ldf.png" type="image/png">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/tooplate-gymso-style.css">
+  <link rel="stylesheet" href="../css/restauracion.css">
+  <link rel="stylesheet" href="../css/membresia.css">
+  <script src="../js/membresia.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-shell privacy-header">
+      <a class="site-brand" href="../">
+        <img src="../images/favicon-ldf.png" width="44" height="44" alt="">
+        <span><strong>Restauración LDF</strong><small>Ministerios Ebenezer</small></span>
+      </a>
+      <a class="site-button site-button-primary" href="../">Volver al inicio</a>
+    </div>
+  </header>
+  <main class="site-shell privacy-page">
+    <article class="privacy-document member-page" aria-labelledby="member-title">
+      <h1 id="member-title">Actualizar mi membresía</h1>
+      <p>Ingresa con el correo que registraste en secretaría. Podrás revisar tu ficha y enviar los cambios que necesites.</p>
+      <div id="member-signin">
+        <div id="google-signin"></div>
+        <button class="site-button site-button-primary" id="member-demo" type="button" hidden>Probar con una ficha ficticia</button>
+      </div>
+      <p id="member-status" role="status" aria-live="polite" hidden></p>
+      <form id="member-form" hidden>
+        <h2 id="member-name" tabindex="-1"></h2>
+        <div id="member-fields"></div>
+        <section id="member-family" aria-labelledby="member-family-title" hidden>
+          <h2 id="member-family-title">Hijos menores de 18 años</h2>
+          <p>Su dirección se toma de la ficha del responsable.</p>
+          <p id="member-family-address"></p>
+          <ul id="member-children"></ul>
+          <div id="member-new-children"></div>
+          <button class="site-button" id="member-add-child" type="button">Agregar hijo</button>
+          <p>Si un hijo ya está registrado pero no aparece aquí, pide a secretaría que lo vincule a tu ficha.</p>
+        </section>
+        <p id="member-help">Secretaría revisará tu solicitud. Puedes consultar la <a href="../privacidad/#membresia">política de privacidad</a>.</p>
+        <div class="member-actions">
+          <button class="site-button site-button-primary" type="submit">Enviar actualización</button>
+          <button class="site-button" id="member-signout" type="button">Cerrar sesión</button>
+        </div>
+      </form>
+      <p class="member-contact">¿Cambiaste de correo o necesitas ayuda? <a href="../#contactanos">Comunícate con secretaría</a>.</p>
+    </article>
+  </main>
+</body>
+</html>
