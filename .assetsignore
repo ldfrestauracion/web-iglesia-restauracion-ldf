@@ -2,3 +2,4 @@
 .github/
 live-worker/
 .wrangler/
+/wrangler.jsonc
