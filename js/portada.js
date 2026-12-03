@@ -160,7 +160,8 @@
     if (remaining <= 0) return 'Ya comenzó';
     const days = Math.floor(remaining / 86400);
     const clock = [Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
-    return 'Comienza en ' + (days ? days + ' d ' : '') + clock.map(part => String(part).padStart(2, '0')).join(':');
+    const time = clock.map(part => String(part).padStart(2, '0')).join(':');
+    return days ? `${days} ${days === 1 ? 'día' : 'días'} - ${time}` : time;
   }
 
   function setupActivityCarousel() {
@@ -180,11 +181,19 @@
           && (media.protocol === 'http:' || media.protocol === 'file:');
         if (!dates || !(video || image) || !(media?.protocol === 'https:' || localMedia)) return [];
         const countdownAt = parsePublicationTime(element.dataset.countdownAt);
-        const countdown = Number.isFinite(countdownAt) && countdownAt < dates.endsAt ? document.createElement('p') : null;
-        if (countdown) {
-          countdown.className = 'activity-countdown';
-          countdown.setAttribute('role', 'timer');
-          element.querySelector('.activity-card-info').append(countdown);
+        let countdown;
+        if (Number.isFinite(countdownAt) && countdownAt < dates.endsAt) {
+          const timer = document.createElement('p');
+          timer.className = 'activity-countdown';
+          timer.setAttribute('role', 'timer');
+          const label = document.createElement('span');
+          label.className = 'activity-countdown-label';
+          label.textContent = 'Comienza en';
+          const value = document.createElement('strong');
+          value.className = 'activity-countdown-value';
+          timer.append(label, value);
+          element.querySelector('.activity-card-info').append(timer);
+          countdown = { label, value };
         }
         return [{ element, dates, trigger, image, video, media, countdownAt, countdown }];
       });
@@ -208,8 +217,10 @@
       window.clearTimeout(countdownTimer);
       if (!selected?.countdown) return;
       const now = Date.now();
-      selected.countdown.textContent = activityCountdown(selected.countdownAt, now);
-      if (now < selected.countdownAt && !document.hidden) countdownTimer = window.setTimeout(renderCountdown, 1000);
+      const started = now >= selected.countdownAt;
+      selected.countdown.label.hidden = started;
+      selected.countdown.value.textContent = activityCountdown(selected.countdownAt, now);
+      if (!started && !document.hidden) countdownTimer = window.setTimeout(renderCountdown, 1000);
     }
 
     function show(index, announce = false) {
