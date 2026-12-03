@@ -13,6 +13,11 @@
 .member-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
 .member-actions button:not(.site-button-primary) { background: var(--mist); color: var(--navy); cursor: pointer; }
 .member-actions button:disabled { opacity: .65; cursor: wait; }
+.member-access { margin-block: 1rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.member-access summary { color: var(--navy); cursor: pointer; font-weight: 650; }
+.member-access p { margin-block: .6rem; }
+.member-access .member-actions[hidden] { display: none; }
+#member-access-status.is-error { color: #7f2619; }
 .member-page .member-contact { margin-top: 1.4rem; font-size: .9rem; }
 #member-family ul:empty { display: none; }
 #member-family button { background: var(--mist); color: var(--navy); cursor: pointer; margin-bottom: .75rem; }

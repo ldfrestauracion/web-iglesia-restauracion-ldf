@@ -12,9 +12,16 @@
   const newChildren = document.querySelector('#member-new-children');
   const familyAddress = document.querySelector('#member-family-address');
   const addChild = document.querySelector('#member-add-child');
+  const access = document.querySelector('#member-access');
+  const accessCurrent = document.querySelector('#member-access-current');
+  const accessStatus = document.querySelector('#member-access-status');
+  const accessActions = document.querySelector('#member-access-actions');
+  const copyAccessEmail = document.querySelector('#member-access-copy');
   let token;
   let pending;
   let original;
+  let newLogin;
+  let loginCheck;
 
   function showStatus(message, isError = false) {
     notice.textContent = message;
@@ -30,7 +37,11 @@
       cache: 'no-store', signal: AbortSignal.timeout(20000),
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'El servicio de membresía no está disponible en este momento.');
+    if (!response.ok) {
+      const error = new Error(result.error || 'El servicio de membresía no está disponible en este momento.');
+      error.code = result.code;
+      throw error;
+    }
     return result;
   }
 
@@ -38,6 +49,11 @@
     token = undefined;
     pending = undefined;
     original = undefined;
+    loginCheck = undefined;
+    setLoginChoice(null);
+    access.open = false;
+    access.hidden = true;
+    accessCurrent.textContent = '';
     fields.replaceChildren();
     newChildren.replaceChildren();
     childrenList.replaceChildren();
@@ -49,6 +65,45 @@
     signIn.hidden = false;
     showStatus('');
   }
+
+  function showAccessStatus(message, isError = false) {
+    accessStatus.textContent = message;
+    accessStatus.hidden = !message;
+    accessStatus.classList.toggle('is-error', isError);
+  }
+
+  function setLoginChoice(choice) {
+    newLogin = choice;
+    accessActions.hidden = !choice;
+    showAccessStatus(choice ? 'Nueva cuenta verificada: ' + choice.email : '');
+  }
+
+  async function verifyAccessEmail(credential) {
+    if (!token || !access.open || form.dataset.saving || loginCheck) return;
+    const activeToken = token;
+    loginCheck = credential;
+    setLoginChoice(null);
+    showAccessStatus('Verificando la nueva cuenta…');
+    try {
+      const { email } = await api('verificar-correo', { credential });
+      if (token === activeToken && loginCheck === credential) setLoginChoice({ email, credential });
+    } catch (error) {
+      if (token === activeToken && loginCheck === credential) showAccessStatus(error.message, true);
+    } finally {
+      if (loginCheck === credential) loginCheck = undefined;
+    }
+  }
+
+  copyAccessEmail.addEventListener('click', () => {
+    const contact = form.elements.namedItem('contact');
+    if (!contact || !newLogin) return;
+    contact.value = newLogin.email;
+    contact.focus();
+  });
+  document.querySelector('#member-access-clear').addEventListener('click', () => {
+    setLoginChoice(null);
+    access.querySelector('summary').focus();
+  });
 
   function renderFamily(data) {
     if (!data) return;
@@ -112,6 +167,9 @@
         label.append(input);
         fields.append(label);
       }
+      accessCurrent.textContent = profile.loginEmail || '';
+      access.hidden = local || !profile.loginEmail;
+      copyAccessEmail.hidden = !form.elements.namedItem('contact');
       renderFamily(profile.family);
       showStatus('');
       signIn.hidden = true;
@@ -126,25 +184,31 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!token || form.dataset.saving) return;
+    if (!token || form.dataset.saving || loginCheck) return;
     const values = Object.fromEntries([...new FormData(form)].filter(([key, value]) => value.trim() !== original[key]));
     const children = [...newChildren.children].map(group => ({
       name: group.querySelector('[data-child-name]').value, birth: group.querySelector('[data-child-birth]').value,
     }));
-    if (!Object.keys(values).length && !children.length) { showStatus('Cambia un dato o agrega un hijo antes de enviar.', true); return; }
+    if (!Object.keys(values).length && !children.length && !newLogin) { showStatus('Cambia un dato o agrega un hijo antes de enviar.', true); return; }
     const button = form.querySelector('button[type="submit"]');
     const activeToken = token;
-    const draft = JSON.stringify({ values, children });
+    const draft = JSON.stringify({ values, children, loginEmail: newLogin?.email });
     if (pending?.draft !== draft) pending = { id: crypto.randomUUID(), draft };
     form.dataset.saving = 'true';
     button.disabled = true;
     try {
-      await api('solicitudes', { id: pending.id, values, children });
+      await api('solicitudes', { id: pending.id, values, children, newLoginCredential: newLogin?.credential });
       if (token !== activeToken) return;
       signOut();
       showStatus('Enviamos tu actualización a secretaría para revisión.');
     } catch (error) {
-      if (token === activeToken) showStatus(error.message, true);
+      if (token === activeToken) {
+        if (error.code === 'new_login_invalid') {
+          setLoginChoice(null);
+          access.open = true;
+        }
+        showStatus(error.message, true);
+      }
     } finally {
       delete form.dataset.saving;
       button.disabled = false;
@@ -162,11 +226,20 @@
       tag.async = true;
       tag.addEventListener('error', () => showStatus('No se pudo cargar el inicio de sesión de Google.', true));
       tag.addEventListener('load', () => {
-        google.accounts.id.initialize({ client_id: config.clientId, callback: ({ credential }) => { void authenticate(credential); } });
-        google.accounts.id.renderButton(document.querySelector('#google-signin'), { theme: 'outline', size: 'large', locale: 'es', text: 'signin_with' });
+        google.accounts.id.initialize({ client_id: config.clientId, callback: ({ credential, state }) => {
+          if (state === 'cambiar-correo') void verifyAccessEmail(credential);
+          else if (form.hidden) void authenticate(credential);
+        } });
+        const button = { theme: 'outline', size: 'large', locale: 'es', text: 'signin_with' };
+        google.accounts.id.renderButton(document.querySelector('#google-signin'), button);
+        google.accounts.id.renderButton(document.querySelector('#member-access-google'), { ...button, state: 'cambiar-correo' });
       });
       document.head.append(tag);
     } catch (error) {
+      if (error.code === 'membership_paused') {
+        signIn.hidden = true;
+        document.querySelector('#member-signin-help').hidden = true;
+      }
       showStatus(error.message, true);
     }
   }

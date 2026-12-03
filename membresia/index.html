@@ -27,7 +27,7 @@
   <main class="site-shell privacy-page">
     <article class="privacy-document member-page" aria-labelledby="member-title">
       <h1 id="member-title">Actualizar mi membresía</h1>
-      <p>Ingresa con el correo que registraste en secretaría. Podrás revisar tu ficha y enviar los cambios que necesites.</p>
+      <p id="member-signin-help">Ingresa con el correo que registraste en secretaría. Podrás revisar tu ficha y enviar los cambios que necesites.</p>
       <div id="member-signin">
         <div id="google-signin"></div>
         <button class="site-button site-button-primary" id="member-demo" type="button" hidden>Probar con una ficha ficticia</button>
@@ -36,6 +36,17 @@
       <form id="member-form" hidden>
         <h2 id="member-name" tabindex="-1"></h2>
         <div id="member-fields"></div>
+        <details class="member-access" id="member-access" hidden>
+          <summary>Cambiar correo de acceso</summary>
+          <p>Cuenta actual <strong id="member-access-current"></strong></p>
+          <p>Elige la nueva cuenta de Google. Podrás usarla cuando secretaría apruebe el cambio.</p>
+          <div id="member-access-google"></div>
+          <p id="member-access-status" role="status" hidden></p>
+          <div class="member-actions" id="member-access-actions" hidden>
+            <button class="site-button" id="member-access-copy" type="button">Usar también como correo de contacto</button>
+            <button class="site-button" id="member-access-clear" type="button">Quitar cambio de acceso</button>
+          </div>
+        </details>
         <section id="member-family" aria-labelledby="member-family-title" hidden>
           <h2 id="member-family-title">Hijos menores de 18 años</h2>
           <p>Su dirección se toma de la ficha del responsable.</p>

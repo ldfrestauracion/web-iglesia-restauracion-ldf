@@ -448,7 +448,7 @@
     return card;
   }
 
-  async function loadPublishedContent(activities, refresh) {
+  async function loadPublishedContent(activities, refresh, refreshSearch) {
     const route = document.getElementById('actividades').dataset.contentUrl;
     if (!route || !/^https?:$/.test(location.protocol)) return;
     const endpoint = new URL(route, isLocalPreview() ? 'http://127.0.0.1:8788/' : location.href);
@@ -456,7 +456,12 @@
       const response = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
       if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
       const content = await response.json();
-      if (content.version !== 1 || !Array.isArray(content.activities)) return;
+      if (content.version !== 1) return;
+      for (const link of document.querySelectorAll('[data-membership-link]')) {
+        link.hidden = content.membershipEnabled !== true;
+      }
+      refreshSearch?.();
+      if (!Array.isArray(content.activities)) return;
       const cards = content.activities.map(activity => buildActivityCard(activity, endpoint));
       if (cards.some(card => !card)) return;
       for (const field of document.querySelectorAll('[data-editable]')) {
@@ -489,18 +494,19 @@
 
     function renderResults() {
       const words = searchWords(input.value);
-      const focusedResult = results.contains(document.activeElement) ? document.activeElement.hash : null;
+      const focusedResult = results.contains(document.activeElement) ? document.activeElement.getAttribute('href') : null;
       const index = [...document.querySelectorAll(searchTargets)].map(section => {
-        const title = section.querySelector('h2, h3').textContent.trim();
+        const target = section.matches('a[href]') ? section : section.querySelector('h2, h3');
+        const title = target.textContent.trim();
         const detail = section.querySelector('.activity-card-info p')?.textContent || '';
         const keywords = searchWords([title, section.dataset.search, detail].join(' '));
-        return { id: section.id, title, keywords };
+        return { href: target.getAttribute('href') || '#' + section.id, title, keywords };
       });
       const matches = index.filter(entry => words.every(word => entry.keywords.some(keyword => keyword.startsWith(word))));
       const items = matches.map(entry => {
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = '#' + entry.id;
+        link.href = entry.href;
         link.textContent = entry.title;
         item.append(link);
         return item;
@@ -508,7 +514,7 @@
       results.replaceChildren(...items);
       emptyMessage.hidden = matches.length !== 0;
       if (focusedResult) {
-        const replacement = [...results.querySelectorAll('a')].find(link => link.hash === focusedResult);
+        const replacement = [...results.querySelectorAll('a')].find(link => link.getAttribute('href') === focusedResult);
         (replacement || input).focus();
       }
     }
@@ -546,7 +552,7 @@
     dialog.addEventListener('keydown', moveThroughResults);
     dialog.addEventListener('click', event => {
       const result = event.target.closest('#site-search-results a');
-      if (result) revealActivity?.(result.hash.slice(1));
+      if (result?.hash) revealActivity?.(result.hash.slice(1));
       if (result || event.target === dialog) dialog.close();
     });
     document.addEventListener('keydown', event => {
@@ -567,5 +573,5 @@
     if (agendaChanged || liveChanged) refreshSearch?.();
   });
   live.watchYoutube(() => { if (live.refresh(Date.now())) refreshSearch?.(); });
-  void loadPublishedContent(activities, refreshPublications);
+  void loadPublishedContent(activities, refreshPublications, refreshSearch);
 })();
