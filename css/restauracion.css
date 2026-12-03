@@ -255,14 +255,29 @@ main > section > .container,
 .activity-card-info p { font-size: .875rem; margin: 0; }
 .activity-card-info p span { margin-inline: .18rem; }
 .activity-card-info .activity-countdown {
-  align-self: flex-start;
-  margin-top: .55rem;
-  padding: .28rem .6rem;
-  border-radius: 6px;
-  background: var(--mist);
-  color: var(--navy);
+  display: grid;
+  gap: .2rem;
+  margin-top: .75rem;
+  padding: .65rem .75rem;
+  border-radius: 10px;
+  background: var(--navy);
+  color: var(--white);
+  text-align: center;
+}
+.activity-card-info .activity-countdown-label {
+  margin: 0;
+  color: #dceaff;
+  font-size: .72rem;
   font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.activity-countdown-value {
+  font-size: clamp(1.35rem, 1.08rem + 1.2vw, 1.95rem);
   font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .activity-viewer {
