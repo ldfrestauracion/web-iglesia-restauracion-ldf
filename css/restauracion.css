@@ -177,7 +177,7 @@ main > section > .container,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1rem;
+  gap: .6rem;
   padding: clamp(1.15rem, 2.7vw, 2.25rem);
   background: linear-gradient(155deg, #f0f5fb, #e1ebf8);
   border: 1px solid #d1dfef;
@@ -186,7 +186,8 @@ main > section > .container,
 .activities-heading,
 .activity-card-info { display: flex; justify-content: space-between; gap: .65rem; }
 .activities-heading { align-items: center; }
-.activities-heading h2 { margin: 0; font-size: clamp(1.8rem, 3.1vw, 2.8rem); letter-spacing: -.055em; }
+.activities-heading .site-eyebrow { margin-bottom: .25rem; }
+.activities-heading h2 { margin: 0; font-size: clamp(1.8rem, 3.1vw, 2.8rem); line-height: 1.12; letter-spacing: -.055em; }
 .activities-heading > i {
   width: 46px;
   height: 46px;
@@ -197,6 +198,7 @@ main > section > .container,
   place-items: center;
 }
 .activity-list { display: grid; gap: 1rem; }
+.activities-panel[data-carousel] { justify-content: flex-start; }
 .activities-panel[data-carousel] :is(.activity-poster, .activity-card-info) { touch-action: pan-y pinch-zoom; }
 .activities-empty { margin: 0; padding: 1.2rem; border: 1px solid var(--line); border-radius: 16px; background: var(--white); font-size: 1rem; }
 .activities-empty a { color: var(--navy); font-weight: 700; text-decoration: underline; }
