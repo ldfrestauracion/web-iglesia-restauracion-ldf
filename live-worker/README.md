@@ -1,5 +1,9 @@
 # Detección de directos de Restauración LDF
 
+La portada da prioridad al enlace que el equipo publica desde **En vivo** en el portal. Consulta `/api/contenido/medios/directo` cada 30 segundos mientras la pestaña está visible. Este método funciona con el enlace de **Compartir** de YouTube y depende del portal de administración. Al retirar o vencer el enlace, la portada retoma la configuración manual del HTML y después la detección automática.
+
+## Detección automática
+
 El Worker consulta las emisiones activas del canal de YouTube cada minuto. La web consulta `/api/en-vivo` al abrir la portada y cada 30 segundos mientras la pestaña está visible. Solo se anuncian emisiones públicas que YouTube marca en estado `live`. Si YouTube permite inserción, aparece **Reproducir aquí**. El enlace a YouTube sigue disponible. Una transmisión manual vigente tiene prioridad.
 
 El servicio cubre únicamente `restauracionldf.com/api/en-vivo`. El sitio estático y la redirección de GitHub Pages se publican por separado.
