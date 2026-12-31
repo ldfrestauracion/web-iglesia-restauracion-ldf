@@ -1,6 +1,6 @@
 # Detección de directos de Restauración LDF
 
-La portada da prioridad al enlace que el equipo publica desde **En vivo** en el portal. Consulta `/api/contenido/medios/directo` cada 30 segundos mientras la pestaña está visible. Este método funciona con el enlace de **Compartir** de YouTube y depende del portal de administración. Al retirar o vencer el enlace, la portada retoma la configuración manual del HTML y después la detección automática.
+La portada da prioridad al enlace de Facebook o YouTube que el equipo publica desde **En vivo** en el portal. Consulta `/api/contenido/medios/directo` cada 30 segundos mientras la pestaña está visible. Si el portal solo obtuvo un enlace corto de Facebook, la portada permite abrirlo directamente en Facebook. Al retirar o vencer el enlace, la portada retoma la configuración manual del HTML y después la detección automática de YouTube.
 
 ## Detección automática
 

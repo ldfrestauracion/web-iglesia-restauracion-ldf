@@ -55,12 +55,34 @@
     return embed;
   }
 
-  function youtubeLiveSnapshot(payload) {
+  function facebookStream(stream, validUntil) {
+    if (typeof stream.facebookUrl !== 'string') return null;
+    const link = externalHttpsUrl(stream.facebookUrl);
+    if (!link || link.port || link.hash) return null;
+    const facebook = link.hostname === 'www.facebook.com';
+    const direct = facebook && (/^\/watch\/\?v=\d{5,30}$/.test(link.pathname + link.search)
+      || (!link.search && /^\/(?:[\w.-]{1,100}\/videos|reel)\/\d{5,30}\/$/.test(link.pathname)));
+    const short = !link.search && ((facebook && /^\/share\/(?:(?:v|r|live)\/)?[\w-]{5,100}\/$/.test(link.pathname))
+      || (link.hostname === 'fb.watch' && /^\/[\w-]{3,100}\/$/.test(link.pathname)));
+    if (!direct && !short) return null;
+    let embed = null;
+    if (direct && stream.embeddable === true) {
+      embed = new URL('https://www.facebook.com/plugins/video.php');
+      embed.searchParams.set('href', link.href);
+      embed.searchParams.set('show_text', 'false');
+    }
+    return { link, embed, validUntil, platform: 'Facebook' };
+  }
+
+  function liveSnapshot(payload) {
     const stream = payload?.stream;
-    if (!stream || typeof stream.videoId !== 'string' || !/^[\w-]{11}$/.test(stream.videoId)
-      || !Number.isFinite(payload.validUntil) || payload.validUntil <= Date.now()) return null;
+    if (!stream || !Number.isFinite(payload.validUntil) || payload.validUntil <= Date.now()) return null;
+    if (stream.platform === 'facebook') return facebookStream(stream, payload.validUntil);
+    if (stream.platform && stream.platform !== 'youtube') return null;
+    if (typeof stream.videoId !== 'string' || !/^[\w-]{11}$/.test(stream.videoId)) return null;
 
     return {
+      platform: 'YouTube',
       link: new URL('https://www.youtube.com/watch?v=' + stream.videoId),
       embed: stream.embeddable === true ? youtubePlayerUrl('https://www.youtube.com/embed/' + stream.videoId) : null,
       title: typeof stream.title === 'string' ? stream.title.trim().slice(0, 120) : '',
@@ -72,6 +94,7 @@
     const live = document.getElementById('envivo');
     const play = document.getElementById('live-play');
     const external = document.getElementById('live-link');
+    const linkLabel = external.querySelector('.live-link-label');
     const player = document.getElementById('live-player');
     const frame = player.querySelector('iframe');
     const heading = live.querySelector('h2');
@@ -109,15 +132,17 @@
       play.hidden = !next?.embed;
       external.hidden = !next?.link;
       external.classList.toggle('is-primary', !next?.embed);
-      if (next?.link) external.href = next.link.href;
-      else external.removeAttribute('href');
+      if (next?.link) {
+        external.href = next.link.href;
+        if (linkLabel) linkLabel.textContent = next.platform ? 'Ver en ' + next.platform : 'Ver transmisión';
+      } else external.removeAttribute('href');
       const title = next?.title || defaultTitle;
       const titleChanged = title !== heading.textContent;
       if (titleChanged) heading.textContent = title;
       return visibilityChanged || titleChanged;
     }
 
-    function watchYoutube(onUpdate) {
+    function watchLive(onUpdate) {
       const endpoint = live.dataset.liveStatus;
       if (!/^https?:$/.test(location.protocol)) return;
       const portalUrl = new URL('/api/contenido/medios/directo', isLocalPreview() ? 'http://127.0.0.1:8788/' : location.href);
@@ -131,7 +156,7 @@
             headers: { Accept: 'application/json' },
             signal: AbortSignal.timeout(7000),
           });
-          if (response.ok) return youtubeLiveSnapshot(await response.json());
+          if (response.ok) return liveSnapshot(await response.json());
         } catch {
           // Un corte temporal permite conservar el último resultado hasta su vencimiento.
         }
@@ -162,7 +187,7 @@
       check();
     }
 
-    return { dates, refresh, watchYoutube };
+    return { dates, refresh, watchLive };
   }
 
   function searchWords(text) {
@@ -586,6 +611,6 @@
     const liveChanged = live.refresh(now);
     if (agendaChanged || liveChanged) refreshSearch?.();
   });
-  live.watchYoutube(() => { if (live.refresh(Date.now())) refreshSearch?.(); });
+  live.watchLive(() => { if (live.refresh(Date.now())) refreshSearch?.(); });
   void loadPublishedContent(activities, refreshPublications, refreshSearch);
 })();
