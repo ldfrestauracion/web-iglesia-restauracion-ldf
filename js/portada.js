@@ -82,6 +82,7 @@
       title: defaultTitle,
     };
     const dates = manual.link || manual.embed ? publicationWindow(live) : null;
+    let portal = null;
     let automatic = null;
     let current = null;
 
@@ -96,8 +97,9 @@
     play.addEventListener('click', () => { if (current?.embed) setPlayer(player.hidden); });
 
     function refresh(now) {
+      if (portal && portal.validUntil <= now) portal = null;
       if (automatic && automatic.validUntil <= now) automatic = null;
-      const next = isPublished(dates, now) ? manual : automatic;
+      const next = portal || (isPublished(dates, now) ? manual : automatic);
       if (current === next) return false;
 
       const visibilityChanged = Boolean(current) !== Boolean(next);
@@ -117,30 +119,42 @@
 
     function watchYoutube(onUpdate) {
       const endpoint = live.dataset.liveStatus;
-      if (!endpoint || !/^https?:$/.test(location.protocol)) return;
+      if (!/^https?:$/.test(location.protocol)) return;
+      const portalUrl = new URL('/api/contenido/medios/directo', isLocalPreview() ? 'http://127.0.0.1:8788/' : location.href);
       let timeout;
       let checking = false;
+
+      async function readStatus(url, previous) {
+        try {
+          const response = await fetch(url, {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+            signal: AbortSignal.timeout(7000),
+          });
+          if (response.ok) return youtubeLiveSnapshot(await response.json());
+        } catch {
+          // Un corte temporal permite conservar el último resultado hasta su vencimiento.
+        }
+        return previous?.validUntil > Date.now() ? previous : null;
+      }
 
       async function check() {
         window.clearTimeout(timeout);
         if (checking || document.hidden) return;
         checking = true;
-        try {
-          const response = await fetch(endpoint, {
-            cache: 'no-store',
-            headers: { Accept: 'application/json' },
-            signal: AbortSignal.timeout(7000),
-          });
-          if (response.ok) automatic = youtubeLiveSnapshot(await response.json());
-        } catch {
-          // A temporary failure can reuse only the latest unexpired snapshot.
-        } finally {
-          checking = false;
+        portal = await readStatus(portalUrl, portal);
+        if (portal) {
+          automatic = null;
+        } else if (endpoint) {
           onUpdate();
-          if (!document.hidden) {
-            const remaining = automatic ? automatic.validUntil - Date.now() : 30_000;
-            timeout = window.setTimeout(check, Math.min(30_000, Math.max(1000, remaining)));
-          }
+          automatic = await readStatus(endpoint, automatic);
+        }
+        checking = false;
+        onUpdate();
+        if (!document.hidden) {
+          const active = portal || automatic;
+          const remaining = active ? active.validUntil - Date.now() : 30_000;
+          timeout = window.setTimeout(check, Math.min(30_000, Math.max(1000, remaining)));
         }
       }
 
