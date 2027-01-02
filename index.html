@@ -150,6 +150,11 @@
         <img alt="" decoding="async">
     </dialog>
 
+    <dialog class="activity-viewer" id="welcome-viewer" aria-label="Imagen de portada ampliada">
+        <form method="dialog"><button type="submit" aria-label="Cerrar imagen" autofocus>×</button></form>
+        <img alt="" decoding="async">
+    </dialog>
+
     <main id="contenido">
         <div class="site-shell home-lead" id="inicio">
             <!-- Configura data-expires-at y, si quieres programar el directo, data-publish-at.
@@ -185,6 +190,13 @@
                             <a class="site-button site-button-light" href="#nuevo">Planifica tu visita <span aria-hidden="true">↗</span></a>
                             <a class="welcome-story" href="#conocenos">Nuestra historia <span aria-hidden="true">→</span></a>
                         </div>
+                    </div>
+                    <div class="welcome-controls" hidden>
+                        <span class="welcome-count"></span>
+                        <button type="button" data-welcome-zoom aria-label="Ampliar imagen" aria-haspopup="dialog" aria-controls="welcome-viewer" hidden><i class="fa fa-search-plus" aria-hidden="true"></i></button>
+                        <button type="button" data-welcome-step="-1" aria-label="Imagen anterior"><i class="fa fa-angle-left" aria-hidden="true"></i></button>
+                        <button type="button" data-welcome-pause aria-label="Pausar carrusel"><i class="fa fa-pause" aria-hidden="true"></i></button>
+                        <button type="button" data-welcome-step="1" aria-label="Imagen siguiente"><i class="fa fa-angle-right" aria-hidden="true"></i></button>
                     </div>
                 </section>
 

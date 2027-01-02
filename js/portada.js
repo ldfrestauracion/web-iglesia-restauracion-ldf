@@ -373,7 +373,7 @@
       event.preventDefault();
       step(event.key === 'ArrowRight' ? 1 : -1);
     });
-    enableActivitySwipe(list, step);
+    enableSwipe(list, step);
     list.addEventListener('ended', event => {
       if (event.target === selected?.video && !reducedMotion.matches && !document.hidden && !viewer.open) step(1, false);
     }, true);
@@ -402,7 +402,7 @@
     };
   }
 
-  function enableActivitySwipe(list, step) {
+  function enableSwipe(list, step) {
     let start;
     let suppressClick = false;
 
@@ -425,6 +425,129 @@
       suppressClick = false;
       event.preventDefault();
     }, true);
+  }
+
+  function setupWelcome(banners, endpoint) {
+    const panel = document.querySelector('.welcome-banner');
+    const controls = panel?.querySelector('.welcome-controls');
+    if (!controls || !Array.isArray(banners?.slides)) return;
+    const slides = banners.slides.filter(slide => ['banner', 'photo'].includes(slide?.mode)
+      && typeof slide.alt === 'string' && /^\/api\/contenido\/medios\/[0-9a-f-]{36}$/.test(slide.url));
+    if (!slides.length) return;
+    // La primera vista siempre es la bienvenida del HTML, incluso sin conexión a la API.
+    slides.unshift(null);
+    const delay = [5, 7, 10, 15].includes(banners.seconds) ? banners.seconds * 1000 : 7000;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const viewer = document.getElementById('welcome-viewer');
+    const zoom = controls.querySelector('[data-welcome-zoom]');
+    const pause = controls.querySelector('[data-welcome-pause]');
+    const count = controls.querySelector('.welcome-count');
+    const content = panel.querySelector('.welcome-banner-content');
+    let current = 0;
+    let paused = reduced.matches;
+    let timer;
+    let pending;
+    let hovering = false;
+
+    function schedule() {
+      clearTimeout(timer);
+      if (paused || hovering || document.hidden || viewer.open || slides.length < 2 || pending
+        || content.contains(document.activeElement) || zoom.matches(':focus-visible')) return;
+      timer = setTimeout(() => step(1), delay);
+    }
+
+    function setPaused(value) {
+      paused = value;
+      pause.setAttribute('aria-label', paused ? 'Reanudar carrusel' : 'Pausar carrusel');
+      pause.firstElementChild.className = paused ? 'fa fa-play' : 'fa fa-pause';
+      schedule();
+    }
+
+    function step(direction) {
+      if (slides.length < 2 || viewer.open || content.contains(document.activeElement)) return;
+      clearTimeout(timer);
+      const index = (current + direction + slides.length) % slides.length;
+      const slide = slides[index];
+      function show() {
+        pending = null;
+        panel.querySelector('.welcome-image')?.remove();
+        current = index;
+        content.inert = slide?.mode === 'banner';
+        if (slide) {
+          panel.dataset.slide = slide.mode;
+          content.before(slide.image);
+        } else delete panel.dataset.slide;
+        zoom.hidden = !slide || typeof viewer.showModal !== 'function';
+        count.textContent = (current + 1) + ' / ' + slides.length;
+        schedule();
+      }
+      if (!slide || slide.image) return show();
+      const image = new Image();
+      pending = image;
+      image.className = 'welcome-image';
+      image.alt = slide.alt;
+      image.onload = () => {
+        image.onload = image.onerror = null;
+        if (pending !== image) return;
+        if (content.contains(document.activeElement) || viewer.open) {
+          pending = null;
+          return;
+        }
+        slide.image = image;
+        show();
+      };
+      image.onerror = () => {
+        if (pending !== image) return;
+        pending = null;
+        slides.splice(index, 1);
+        if (index < current) current--;
+        if (slides.length > 1) return step(direction);
+        controls.hidden = true;
+        panel.removeAttribute('data-carousel');
+        panel.removeAttribute('aria-roledescription');
+      };
+      image.src = new URL(slide.url, endpoint).href;
+    }
+
+    controls.hidden = false;
+    panel.setAttribute('data-carousel', '');
+    panel.setAttribute('aria-roledescription', 'carrusel');
+    count.textContent = '1 / ' + slides.length;
+    pause.addEventListener('click', () => {
+      hovering = false;
+      setPaused(!paused);
+    });
+    for (const button of controls.querySelectorAll('[data-welcome-step]')) {
+      button.addEventListener('click', () => step(Number(button.dataset.welcomeStep)));
+    }
+    panel.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || !controls.contains(event.target)) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      step(event.key === 'ArrowRight' ? 1 : -1);
+    });
+    zoom.addEventListener('click', () => {
+      const image = viewer.querySelector('img');
+      image.src = slides[current].image.src;
+      image.alt = slides[current].alt;
+      viewer.showModal();
+      schedule();
+    });
+    viewer.addEventListener('close', schedule);
+    enableSwipe(panel, step);
+    panel.addEventListener('pointerenter', event => {
+      hovering = event.pointerType === 'mouse';
+      schedule();
+    });
+    panel.addEventListener('pointerleave', () => {
+      hovering = false;
+      schedule();
+    });
+    panel.addEventListener('focusin', schedule);
+    panel.addEventListener('focusout', () => requestAnimationFrame(schedule));
+    document.addEventListener('visibilitychange', schedule);
+    reduced.addEventListener('change', () => setPaused(reduced.matches));
+    setPaused(paused);
   }
 
   function isLocalPreview() {
@@ -516,6 +639,7 @@
       }
       activities.replace(cards);
       refresh();
+      setupWelcome(content.banners, endpoint);
     } catch {
       // Keep the HTML version available when the content service is offline.
     }

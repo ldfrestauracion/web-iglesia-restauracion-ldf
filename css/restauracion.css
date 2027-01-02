@@ -172,6 +172,56 @@ main > section > .container,
 .welcome-story { color: white; font-size: .9rem; padding-block: .65rem; }
 .welcome-story:hover { color: #c9e0ff; text-decoration: underline; }
 
+.welcome-banner[data-carousel] {
+  --control-space: 4rem;
+  padding-bottom: var(--control-space);
+  touch-action: pan-y pinch-zoom;
+}
+.welcome-banner[data-carousel] .welcome-banner-content { padding-bottom: 1rem; }
+.welcome-banner[data-slide] > img:first-child,
+.welcome-banner[data-slide="banner"]::before { visibility: hidden; }
+.welcome-banner[data-slide="banner"] .welcome-banner-content {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.welcome-banner[data-slide="banner"] > .welcome-image {
+  height: calc(100% - var(--control-space));
+  object-fit: contain;
+  object-position: center;
+}
+.welcome-controls {
+  position: absolute;
+  inset: auto clamp(1rem, 3vw, 2rem) 0;
+  height: var(--control-space);
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  border-top: 1px solid #ffffff30;
+  color: white;
+}
+.welcome-controls[hidden], .welcome-controls button[hidden] { display: none; }
+.welcome-count { margin-right: auto; font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.welcome-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid #ffffff52;
+  border-radius: 50%;
+  background: #102644ad;
+  color: white;
+  font-size: .95rem;
+  cursor: pointer;
+}
+.welcome-controls button[data-welcome-step] { font-size: 1.55rem; }
+.welcome-controls button:is(:hover, :focus-visible) { color: var(--navy); background: white; }
+.welcome-controls button:focus-visible { outline-color: white; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-image { animation: welcome-in .45s ease-out; }
+  @keyframes welcome-in { from { opacity: .35; } }
+}
+
 .activities-panel {
   min-height: clamp(25rem, 39vw, 33rem);
   display: flex;
