@@ -173,11 +173,12 @@ main > section > .container,
 .welcome-story:hover { color: #c9e0ff; text-decoration: underline; }
 
 .welcome-banner[data-carousel] {
-  --control-space: 4rem;
-  padding-bottom: var(--control-space);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   touch-action: pan-y pinch-zoom;
 }
-.welcome-banner[data-carousel] .welcome-banner-content { padding-bottom: 1rem; }
+.welcome-banner[data-carousel] .welcome-banner-content { grid-area: 1 / 1; padding-bottom: 1rem; }
 .welcome-banner[data-slide] > img:first-child,
 .welcome-banner[data-slide="banner"]::before { visibility: hidden; }
 .welcome-banner[data-slide="banner"] .welcome-banner-content {
@@ -186,14 +187,19 @@ main > section > .container,
   visibility: hidden;
 }
 .welcome-banner[data-slide="banner"] > .welcome-image {
-  height: calc(100% - var(--control-space));
+  position: relative;
+  grid-area: 1 / 1;
+  contain: size;
+  min-height: 0;
   object-fit: contain;
   object-position: center;
 }
 .welcome-controls {
-  position: absolute;
-  inset: auto clamp(1rem, 3vw, 2rem) 0;
-  height: var(--control-space);
+  position: relative;
+  grid-area: 2 / 1;
+  margin-inline: clamp(1rem, 3vw, 2rem);
+  padding-block: .65rem;
+  min-height: 4rem;
   display: flex;
   align-items: center;
   gap: .45rem;
@@ -201,8 +207,17 @@ main > section > .container,
   color: white;
 }
 .welcome-controls[hidden], .welcome-controls button[hidden] { display: none; }
-.welcome-count { margin-right: auto; font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.welcome-count { white-space: nowrap; margin-right: auto; font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.welcome-caption { color: #eef5ff; line-height: 1.4; font-size: .95rem; overflow-wrap: anywhere; text-wrap: balance; }
+.welcome-controls .welcome-caption { flex: 1; padding-inline: .65rem; }
+#welcome-viewer .welcome-caption { max-width: min(75ch, 85vw); margin: .75rem auto .25rem; text-align: center; }
+#welcome-viewer img { margin-inline: auto; max-height: calc(100dvh - 12rem); }
+@media (max-width: 1050px) {
+  .welcome-controls { flex-wrap: wrap; }
+  .welcome-controls .welcome-caption { order: -1; flex-basis: 100%; padding: 0; }
+}
 .welcome-controls button {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   width: 2.6rem;
