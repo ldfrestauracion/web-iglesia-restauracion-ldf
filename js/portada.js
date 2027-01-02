@@ -444,7 +444,6 @@
     const zoom = controls.querySelector('[data-welcome-zoom]');
     const pause = controls.querySelector('[data-welcome-pause]');
     const count = controls.querySelector('.welcome-count');
-    const caption = controls.querySelector('.welcome-caption');
     const content = panel.querySelector('.welcome-banner-content');
     let current = welcomeIndex;
     let paused = reduced.matches;
@@ -480,10 +479,6 @@
           panel.dataset.slide = slide.mode;
           content.before(slide.image);
         } else delete panel.dataset.slide;
-        if (caption) {
-          caption.textContent = slide?.alt || '';
-          caption.hidden = !slide;
-        }
         zoom.hidden = !slide || typeof viewer.showModal !== 'function';
         count.textContent = (current + 1) + ' / ' + slides.length;
         schedule();
@@ -492,7 +487,7 @@
       const image = new Image();
       pending = image;
       image.className = 'welcome-image';
-      image.alt = caption ? '' : slide.alt;
+      image.alt = slide.alt;
       image.onload = () => {
         image.onload = image.onerror = null;
         if (pending !== image) return;
@@ -536,9 +531,7 @@
     zoom.addEventListener('click', () => {
       const image = viewer.querySelector('img');
       image.src = slides[current].image.src;
-      const detail = viewer.querySelector('.welcome-caption');
-      if (detail) detail.textContent = slides[current].alt;
-      image.alt = detail ? '' : slides[current].alt;
+      image.alt = slides[current].alt;
       viewer.showModal();
       schedule();
     });
