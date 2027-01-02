@@ -450,8 +450,18 @@
     let paused = reduced.matches;
     let timer;
     let pending;
-    let hovering = false;
     let video;
+
+    function loadImage(slide) {
+      if (!slide.image) {
+        const image = new Image();
+        image.className = 'welcome-image';
+        image.alt = slide.alt;
+        image.src = new URL(slide.url, endpoint).href;
+        slide.image = image;
+      }
+      return slide.image;
+    }
 
     function schedule() {
       clearTimeout(timer);
@@ -466,8 +476,11 @@
         }
         return;
       }
-      if (paused || hovering || document.hidden || viewer.open || slides.length < 2 || pending
+      if (paused || document.hidden || viewer.open || slides.length < 2 || pending
         || content.contains(document.activeElement) || zoom.matches(':focus-visible')) return;
+      // Descarga la siguiente imagen durante la espera, sin adelantar la carga de videos.
+      const next = slides[(current + 1) % slides.length];
+      if (next && next.mode !== 'video') loadImage(next);
       timer = setTimeout(() => step(1), delay);
     }
 
@@ -536,11 +549,10 @@
         clip.src = new URL(slide.url, endpoint).href;
         return show(clip);
       }
-      if (!slide || slide.image) return show(slide?.image);
-      const image = new Image();
+      if (!slide) return show();
+      const image = loadImage(slide);
+      if (image.complete) return image.naturalWidth ? show(image) : skipUnavailable();
       pending = image;
-      image.className = 'welcome-image';
-      image.alt = slide.alt;
       image.onload = () => {
         image.onload = image.onerror = null;
         if (pending !== image) return;
@@ -548,11 +560,9 @@
           pending = null;
           return;
         }
-        slide.image = image;
         show(image);
       };
       image.onerror = () => { if (pending === image) skipUnavailable(); };
-      image.src = new URL(slide.url, endpoint).href;
     }
 
     controls.hidden = false;
@@ -569,10 +579,7 @@
       video.muted = !video.muted;
       updateSound();
     });
-    pause.addEventListener('click', () => {
-      hovering = false;
-      setPaused(!paused);
-    });
+    pause.addEventListener('click', () => setPaused(!paused));
     for (const button of controls.querySelectorAll('[data-welcome-step]')) {
       button.addEventListener('click', () => step(Number(button.dataset.welcomeStep)));
     }
@@ -591,14 +598,6 @@
     });
     viewer.addEventListener('close', schedule);
     enableSwipe(panel, step);
-    panel.addEventListener('pointerenter', event => {
-      hovering = event.pointerType === 'mouse';
-      schedule();
-    });
-    panel.addEventListener('pointerleave', () => {
-      hovering = false;
-      schedule();
-    });
     panel.addEventListener('focusin', schedule);
     panel.addEventListener('focusout', () => requestAnimationFrame(schedule));
     document.addEventListener('visibilitychange', schedule);
