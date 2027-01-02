@@ -178,10 +178,9 @@ main > section > .container,
   border-radius: 12px;
   container-type: inline-size;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
   touch-action: pan-y pinch-zoom;
 }
-/* Reserva el mismo espacio para cada diapositiva y deja los controles fuera de la imagen. */
+/* La imagen y los controles comparten la misma celda para mantener estable el carrusel. */
 .welcome-banner[data-carousel]::after {
   content: '';
   grid-area: 1 / 1;
@@ -191,6 +190,7 @@ main > section > .container,
 }
 .welcome-banner[data-carousel] .welcome-banner-content {
   grid-area: 1 / 1;
+  margin-bottom: 3.5rem;
   padding: clamp(1rem, 4cqw, 2rem) clamp(1rem, 6cqw, 3rem);
 }
 .welcome-banner[data-carousel] h1 { font-size: clamp(2rem, 9cqw, 4.25rem); }
@@ -209,31 +209,57 @@ main > section > .container,
   .welcome-actions .site-button { padding-inline: .6rem; }
 }
 .welcome-banner[data-slide] > img:first-child,
-.welcome-banner[data-slide="banner"]::before { visibility: hidden; }
-.welcome-banner[data-slide="banner"] .welcome-banner-content {
+.welcome-banner:is([data-slide="banner"], [data-slide="video"])::before { visibility: hidden; }
+.welcome-banner:is([data-slide="banner"], [data-slide="video"]) {
+  background: transparent;
+}
+.welcome-banner:is([data-slide="banner"], [data-slide="video"]) .welcome-banner-content {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
 }
-.welcome-banner[data-slide="banner"] > .welcome-image {
+.welcome-banner:is([data-slide="banner"], [data-slide="video"]) > :is(.welcome-image, .welcome-controls) {
+  align-self: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: inherit;
+}
+.welcome-banner:is([data-slide="banner"], [data-slide="video"]) > .welcome-image {
   position: relative;
   grid-area: 1 / 1;
   contain: size;
   min-height: 0;
+  background: #101010;
   object-fit: contain;
   object-position: center;
 }
 .welcome-controls {
   position: relative;
-  grid-area: 2 / 1;
-  padding: .3rem clamp(.75rem, 2vw, 1.25rem);
+  grid-area: 1 / 1;
+  align-self: end;
+  padding: clamp(.45rem, 1.8cqw, .9rem);
   display: flex;
-  align-items: center;
-  gap: .45rem;
+  align-items: end;
+  gap: clamp(.22rem, 1cqw, .5rem);
   color: white;
+  pointer-events: none;
 }
 .welcome-controls[hidden], .welcome-controls button[hidden] { display: none; }
-.welcome-count { white-space: nowrap; margin-right: auto; font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.welcome-controls button, .welcome-count {
+  background: rgb(0 0 0 / .58);
+  box-shadow: 0 1px 5px rgb(0 0 0 / .2);
+  backdrop-filter: blur(6px);
+}
+.welcome-count {
+  white-space: nowrap;
+  margin: 0 auto .3rem 0;
+  padding: .32rem .65rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
 #welcome-viewer img { margin-inline: auto; }
 .welcome-controls button {
   flex-shrink: 0;
@@ -241,15 +267,15 @@ main > section > .container,
   place-items: center;
   width: 2.6rem;
   height: 2.6rem;
-  border: 1px solid #ffffff52;
+  border: 0;
   border-radius: 50%;
-  background: #102644ad;
+  pointer-events: auto;
   color: white;
   font-size: .95rem;
   cursor: pointer;
 }
 .welcome-controls button[data-welcome-step] { font-size: 1.55rem; }
-.welcome-controls button:is(:hover, :focus-visible) { color: var(--navy); background: white; }
+.welcome-controls button:is(:hover, :focus-visible) { color: #111; background: white; }
 .welcome-controls button:focus-visible { outline-color: white; outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .welcome-image { animation: welcome-in .45s ease-out; }

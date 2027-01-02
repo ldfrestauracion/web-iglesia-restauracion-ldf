@@ -408,7 +408,7 @@
 
     list.addEventListener('pointerdown', event => {
       suppressClick = false;
-      start = event.pointerType === 'touch' && event.isPrimary && !event.target.closest('video') ? event : undefined;
+      start = event.pointerType === 'touch' && event.isPrimary && !event.target.closest('video[controls]') ? event : undefined;
     });
     list.addEventListener('pointercancel', () => { start = undefined; });
     list.addEventListener('pointerup', event => {
@@ -431,7 +431,7 @@
     const panel = document.querySelector('.welcome-banner');
     const controls = panel?.querySelector('.welcome-controls');
     if (!controls || !Array.isArray(banners?.slides)) return;
-    const slides = banners.slides.filter(slide => ['banner', 'photo'].includes(slide?.mode)
+    const slides = banners.slides.filter(slide => ['banner', 'photo', 'video'].includes(slide?.mode)
       && typeof slide.alt === 'string' && /^\/api\/contenido\/medios\/[0-9a-f-]{36}$/.test(slide.url));
     if (!slides.length) return;
     // La bienvenida del HTML sirve como respaldo mientras carga la primera imagen.
@@ -442,6 +442,7 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const viewer = document.getElementById('welcome-viewer');
     const zoom = controls.querySelector('[data-welcome-zoom]');
+    const sound = controls.querySelector('[data-welcome-sound]');
     const pause = controls.querySelector('[data-welcome-pause]');
     const count = controls.querySelector('.welcome-count');
     const content = panel.querySelector('.welcome-banner-content');
@@ -450,9 +451,21 @@
     let timer;
     let pending;
     let hovering = false;
+    let video;
 
     function schedule() {
       clearTimeout(timer);
+      if (video) {
+        if (paused || document.hidden || pending) video.pause();
+        else if (video.ended) step(1);
+        else if (video.paused) {
+          const playing = video;
+          playing.play().catch(error => {
+            if (video === playing && error.name === 'NotAllowedError') setPaused(true);
+          });
+        }
+        return;
+      }
       if (paused || hovering || document.hidden || viewer.open || slides.length < 2 || pending
         || content.contains(document.activeElement) || zoom.matches(':focus-visible')) return;
       timer = setTimeout(() => step(1), delay);
@@ -465,25 +478,65 @@
       schedule();
     }
 
-    function step(direction, first = false) {
+    function step(direction) {
       if (slides.length < 2 || viewer.open || content.contains(document.activeElement)) return;
+      goTo((current + direction + slides.length) % slides.length, direction);
+    }
+
+    function goTo(index, direction = 1) {
       clearTimeout(timer);
-      const index = first ? 0 : (current + direction + slides.length) % slides.length;
+      video?.pause();
       const slide = slides[index];
-      function show() {
+      function skipUnavailable() {
         pending = null;
+        slides.splice(index, 1);
+        if (index < current) current--;
+        if (slides.length === 1) {
+          controls.hidden = true;
+          panel.removeAttribute('data-carousel');
+          panel.removeAttribute('aria-roledescription');
+        }
+        const next = direction < 0 ? index - 1 : index;
+        goTo((next + slides.length) % slides.length, direction);
+      }
+      function show(media) {
+        pending = null;
+        if (video) {
+          video.onended = video.onerror = null;
+          video.removeAttribute('src');
+          video.load();
+        }
         panel.querySelector('.welcome-image')?.remove();
         current = index;
-        content.inert = slide?.mode === 'banner';
+        video = slide?.mode === 'video' ? media : null;
+        content.inert = Boolean(slide && slide.mode !== 'photo');
         if (slide) {
           panel.dataset.slide = slide.mode;
-          content.before(slide.image);
+          content.before(media);
         } else delete panel.dataset.slide;
-        zoom.hidden = !slide || typeof viewer.showModal !== 'function';
+        zoom.hidden = !slide || Boolean(video) || typeof viewer.showModal !== 'function';
+        if (sound) sound.hidden = !video;
+        if (video) {
+          updateSound();
+          video.onended = () => {
+            if (!paused && !document.hidden && !pending) step(1);
+          };
+          video.onerror = () => { if (!pending) skipUnavailable(); };
+        }
         count.textContent = (current + 1) + ' / ' + slides.length;
         schedule();
       }
-      if (!slide || slide.image) return show();
+      if (slide?.mode === 'video') {
+        const clip = document.createElement('video');
+        clip.className = 'welcome-image';
+        clip.setAttribute('aria-label', slide.alt);
+        clip.muted = true;
+        clip.playsInline = true;
+        clip.preload = 'metadata';
+        clip.src = new URL(slide.url, endpoint).href;
+        return show(clip);
+      }
+      if (!slide || slide.image) return show(slide?.image);
       const image = new Image();
       pending = image;
       image.className = 'welcome-image';
@@ -496,18 +549,9 @@
           return;
         }
         slide.image = image;
-        show();
+        show(image);
       };
-      image.onerror = () => {
-        if (pending !== image) return;
-        pending = null;
-        slides.splice(index, 1);
-        if (index < current) current--;
-        if (slides.length > 1) return step(direction, first);
-        controls.hidden = true;
-        panel.removeAttribute('data-carousel');
-        panel.removeAttribute('aria-roledescription');
-      };
+      image.onerror = () => { if (pending === image) skipUnavailable(); };
       image.src = new URL(slide.url, endpoint).href;
     }
 
@@ -515,6 +559,16 @@
     panel.setAttribute('data-carousel', '');
     panel.setAttribute('aria-roledescription', 'carrusel');
     count.textContent = (current + 1) + ' / ' + slides.length;
+    function updateSound() {
+      if (!sound) return;
+      sound.setAttribute('aria-label', video.muted ? 'Activar sonido' : 'Silenciar video');
+      sound.firstElementChild.className = video.muted ? 'fa fa-volume-off' : 'fa fa-volume-up';
+    }
+    sound?.addEventListener('click', () => {
+      if (!video) return;
+      video.muted = !video.muted;
+      updateSound();
+    });
     pause.addEventListener('click', () => {
       hovering = false;
       setPaused(!paused);
@@ -550,7 +604,7 @@
     document.addEventListener('visibilitychange', schedule);
     reduced.addEventListener('change', () => setPaused(reduced.matches));
     setPaused(paused);
-    if (welcomeIndex > 0) step(1, true);
+    if (welcomeIndex > 0 && !content.contains(document.activeElement)) goTo(0);
   }
 
   function isLocalPreview() {
